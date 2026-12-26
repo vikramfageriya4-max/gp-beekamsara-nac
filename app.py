@@ -743,7 +743,7 @@ if menu == "📝 नया आवेदन करें (Citizen)":
         ration_members = [r for r in edited_df.to_dict("records") if str(r.get("name", "")).strip()]
 
     section("आवेदन फॉर्म", "* वाले खाने भरना अनिवार्य है")
-    with st.form("gp_service_form", clear_on_submit=True):
+    with st.form("gp_service_form", clear_on_submit=False):
         details_dict = {}
         col1, col2 = st.columns(2, gap="large")
         with col1:
@@ -829,10 +829,67 @@ if menu == "📝 नया आवेदन करें (Citizen)":
         submitted = st.form_submit_button("✅ आवेदन सबमिट करें", use_container_width=True)
 
         if submitted:
-            if not (applicant_name and mobile and uploaded_file):
-                st.error("⚠️ कृपया सभी अनिवार्य (*) जानकारी भरें और दस्तावेज़ अपलोड करें।")
-            elif is_ration and not ration_members:
-                st.error("⚠️ कृपया राशन कार्ड NOC के लिए ऊपर तालिका में कम से कम 1 सदस्य का नाम लिखें।")
+            missing_fields = []
+            # Common * fields
+            if not applicant_name.strip():
+                missing_fields.append("आवेदक / प्रार्थी का पूरा नाम")
+            if not applicant_father_husband.strip():
+                missing_fields.append("आवेदक के पिता / पति का नाम")
+            if (is_nac or is_patta or is_vivah) and not applicant_caste.strip():
+                missing_fields.append("जाति")
+            if not applicant_address.strip():
+                missing_fields.append("पता / वार्ड नंबर")
+            if not mobile.strip() or len("".join(filter(str.isdigit, mobile))) < 10:
+                missing_fields.append("मोबाइल नंबर (सही 10 अंक)")
+
+            # Service-specific * fields
+            if is_nac:
+                if not person_name.strip():
+                    missing_fields.append("जिसका जन्म / मृत्यु प्रमाण पत्र बनवाना है, उसका नाम")
+                if not person_father_husband.strip():
+                    missing_fields.append("पिता / पति का नाम (दाईं ओर)")
+                if not person_mother.strip():
+                    missing_fields.append("माता का नाम")
+                if not person_caste.strip():
+                    missing_fields.append("जाति (दाईं ओर)")
+                if not event_place.strip():
+                    missing_fields.append("जन्म / मृत्यु का स्थान")
+            elif is_patta:
+                if not age.strip():
+                    missing_fields.append("प्रार्थी की आयु")
+                if not ward.strip():
+                    missing_fields.append("वार्ड संख्या")
+                for key, label in [("east", "पूर्व दिशा"), ("west", "पश्चिम दिशा"), ("north", "उत्तर दिशा"), ("south", "दक्षिण दिशा")]:
+                    if not details_dict.get(key, "").strip():
+                        missing_fields.append(label)
+            elif is_ration:
+                if not ration_members:
+                    missing_fields.append("राशन कार्ड NOC सदस्य तालिका (कम से कम 1 सदस्य का नाम)")
+                if not ration_no.strip():
+                    missing_fields.append("राशन कार्ड संख्या")
+                if not total_members.strip():
+                    missing_fields.append("राशन कार्ड में कुल सदस्य संख्या")
+            elif is_vivah:
+                if not bride_age.strip():
+                    missing_fields.append("वधु / प्रार्थीया की उम्र")
+                if not groom_name.strip():
+                    missing_fields.append("वर (पति) का नाम")
+                if not groom_father.strip():
+                    missing_fields.append("वर के पिता का नाम")
+                if not inlaw_place.strip():
+                    missing_fields.append("ससुराल का पता")
+            else:
+                if not person_name.strip():
+                    missing_fields.append("आवेदन का विषय / संक्षिप्त शीर्षक")
+                if not person_father_husband.strip():
+                    missing_fields.append("पूरा विवरण / समस्या / मांग")
+
+            if not uploaded_file:
+                missing_fields.append("संलग्न दस्तावेज़ / फोटो अपलोड")
+
+            if missing_fields:
+                st.error("⚠️ कृपया निम्नलिखित अनिवार्य (*) खाने भरें (आपका भरा हुआ डेटा सुरक्षित है):")
+                st.markdown("\n".join([f"- **{field}**" for field in missing_fields]))
             else:
                 with st.spinner("आवेदन जमा हो रहा है..."):
                     prefix = "NAC" if is_nac else ("PAT" if is_patta else ("RC" if is_ration else ("VN" if is_vivah else "GP")))
