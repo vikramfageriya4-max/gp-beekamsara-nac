@@ -1,7 +1,6 @@
-streamlit
+streamlit>=1.36
 supabase
 fpdf2
 uharfbuzz
-qrcode
-pillow
+qrcode[pil]
 pandas
