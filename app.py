@@ -593,16 +593,22 @@ if menu == "📝 नया आवेदन करें (Citizen)":
                     }
                     supabase.table("applications").insert(record).execute()
 
-                st.success(f"🎉 आपका आवेदन सफलतापूर्वक दर्ज हो गया है! आपकी आवेदन संख्या: **{app_id}**")
                 receipt_path = os.path.join(TEMP_DIR, f"{app_id}_receipt.pdf")
                 generate_receipt_pdf(record, receipt_path)
                 with open(receipt_path, "rb") as rf:
-                    st.download_button(
-                        label="🧾 पावती रसीद (Acknowledgement PDF) डाउनलोड करें",
-                        data=rf,
-                        file_name=f"Receipt_{app_id}.pdf",
-                        mime="application/pdf"
-                    )
+                    st.session_state["last_receipt_bytes"] = rf.read()
+                st.session_state["last_receipt_name"] = f"Receipt_{app_id}.pdf"
+                st.session_state["last_app_id"] = app_id
+
+    # st.download_button form ke bahar rakha gaya hai
+    if st.session_state.get("last_receipt_bytes"):
+        st.success(f"🎉 आपका आवेदन सफलतापूर्वक दर्ज हो गया है! आपकी आवेदन संख्या: **{st.session_state['last_app_id']}**")
+        st.download_button(
+            label="🧾 पावती रसीद (Acknowledgement PDF) डाउनलोड करें",
+            data=st.session_state["last_receipt_bytes"],
+            file_name=st.session_state["last_receipt_name"],
+            mime="application/pdf"
+        )
 
 # --- Tab 2: Status & Download (ID ya Mobile se) ---
 elif menu == "📥 स्थिति जांचें / डाउनलोड करें":
