@@ -23,7 +23,12 @@ BUCKET_NAME = "nac-files"
 TEMP_DIR = "temp_files"
 os.makedirs(TEMP_DIR, exist_ok=True)
 
-st.set_page_config(page_title="ग्राम पंचायत बीकमसरा - ऑनलाइन सेवा पोर्टल", page_icon="🏛️", layout="wide")
+st.set_page_config(
+    page_title="ग्राम पंचायत बीकमसरा - ऑनलाइन सेवा पोर्टल",
+    page_icon="🏛️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 # ==========================================
 # 2. Hindi Font Setup (Auto-Download)
@@ -49,6 +54,19 @@ SERVICES = [
     "अन्य ग्राम पंचायत आवेदन / शिकायत"
 ]
 
+# Har seva ka chhota card (icon, naam, vivaran) - sirf dikhane ke liye
+SERVICE_CARDS = [
+    ("👶", "जन्म NAC", "जन्म अनुपलब्धता प्रमाण पत्र (प्रपत्र-10)"),
+    ("🕊️", "मृत्यु NAC", "मृत्यु अनुपलब्धता प्रमाण पत्र (प्रपत्र-10)"),
+    ("🏠", "पट्टा आवेदन", "पैतृक / पुराने मकान का विनियमितिकरण"),
+    ("🧾", "राशन कार्ड NOC", "यूनिट समर्पण / निरस्तीकरण प्रमाण पत्र"),
+    ("💍", "विवाह NOC", "विवाह पंजीयन अनापत्ति प्रमाण पत्र"),
+    ("✍️", "अन्य आवेदन", "शिकायत, मांग या अन्य प्रार्थना पत्र"),
+]
+
+STATUS_HI = {"Pending": "लंबित", "Approved": "स्वीकृत", "Rejected": "निरस्त"}
+
+
 def get_details(row):
     d = row.get("details_json")
     if isinstance(d, dict):
@@ -60,24 +78,253 @@ def get_details(row):
             return {}
     return {}
 
+
+# ==========================================
+# 3A. Design / Graphics (CSS + HTML helpers)
+# ==========================================
+SAFFRON = "#E8730C"
+GREEN = "#0B6B3A"
+NAVY = "#1B2A4A"
+
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&display=swap');
+
+html, body, [class*="css"], .stApp, .stMarkdown, input, textarea, select, button, label {
+  font-family: 'Noto Sans Devanagari', 'Segoe UI', sans-serif !important;
+}
+.stApp {
+  background:
+    radial-gradient(1100px 500px at 100% -10%, rgba(232,115,12,.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(11,107,58,.10), transparent 60%),
+    #FBF7EF;
+}
+.block-container { padding-top: 4.2rem; padding-bottom: 3rem; max-width: 1180px; }
+#MainMenu, footer { visibility: hidden; }
+
+/* ---------- Hero ---------- */
+.gp-hero {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 22px;
+  padding: 26px 30px; border-radius: 20px; color: #fff;
+  background: linear-gradient(120deg, #7A2E05 0%, #C2570A 38%, #E8730C 62%, #0B6B3A 130%);
+  box-shadow: 0 14px 34px rgba(122,46,5,.25);
+}
+.gp-hero:after {
+  content: ""; position: absolute; right: -70px; top: -70px; width: 300px; height: 300px;
+  border-radius: 50%; border: 34px solid rgba(255,255,255,.08);
+}
+.gp-hero:before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: linear-gradient(90deg, #FF9933 0 33.3%, #ffffff 33.3% 66.6%, #138808 66.6% 100%);
+}
+.gp-emblem {
+  flex: 0 0 auto; width: 84px; height: 84px; border-radius: 50%;
+  background: #FFF8EC; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 5px rgba(255,255,255,.25);
+}
+.gp-hero h1 {
+  font-family: 'Tiro Devanagari Hindi', 'Noto Sans Devanagari', serif !important;
+  font-size: 2.05rem; line-height: 1.25; margin: 0 0 4px 0; padding: 0; color: #fff;
+}
+.gp-hero p { margin: 0; font-size: 1.02rem; opacity: .95; }
+.gp-chips { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.gp-chip {
+  font-size: .8rem; padding: 4px 12px; border-radius: 999px;
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3);
+}
+
+/* ---------- Section title ---------- */
+.gp-sec { display: flex; align-items: center; gap: 12px; margin: 26px 0 12px 0; }
+.gp-sec .bar { width: 6px; height: 30px; border-radius: 4px; background: linear-gradient(#E8730C, #0B6B3A); }
+.gp-sec .t { font-size: 1.35rem; font-weight: 700; color: #1B2A4A; line-height: 1.3; }
+.gp-sec .s { color: #6B6257; font-size: .9rem; }
+
+/* ---------- Service cards ---------- */
+.gp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.gp-card {
+  background: #fff; border: 1px solid #EADFCB; border-radius: 16px; padding: 14px 14px 12px;
+  box-shadow: 0 2px 8px rgba(27,42,74,.05);
+}
+.gp-card.on { border: 2px solid #E8730C; background: #FFF6EA; box-shadow: 0 8px 20px rgba(232,115,12,.18); }
+.gp-card .ic {
+  width: 42px; height: 42px; border-radius: 12px; font-size: 1.35rem;
+  display: flex; align-items: center; justify-content: center; background: #FDEBD6; margin-bottom: 8px;
+}
+.gp-card b { display: block; color: #1B2A4A; font-size: 1rem; }
+.gp-card small { color: #6B6257; font-size: .78rem; line-height: 1.35; display: block; margin-top: 2px; }
+
+/* ---------- Steps ---------- */
+.gp-steps { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 4px; }
+.gp-step {
+  flex: 1 1 150px; display: flex; gap: 10px; align-items: center;
+  background: #fff; border: 1px dashed #D9C7A6; border-radius: 14px; padding: 10px 14px;
+}
+.gp-step i {
+  font-style: normal; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+  background: #0B6B3A; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700;
+}
+.gp-step div { font-size: .88rem; color: #3B352D; line-height: 1.35; }
+
+/* ---------- Stat cards ---------- */
+.gp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 6px 0 16px; }
+.gp-stat { background: #fff; border-radius: 16px; padding: 14px 18px; border: 1px solid #EADFCB; border-left: 6px solid #1B2A4A; }
+.gp-stat .n { font-size: 2rem; font-weight: 700; color: #1B2A4A; line-height: 1.1; }
+.gp-stat .l { color: #6B6257; font-size: .88rem; }
+.gp-stat.p { border-left-color: #D99A00; } .gp-stat.p .n { color: #A87400; }
+.gp-stat.a { border-left-color: #0B6B3A; } .gp-stat.a .n { color: #0B6B3A; }
+.gp-stat.r { border-left-color: #B3261E; } .gp-stat.r .n { color: #B3261E; }
+
+/* ---------- Result card + badge + tracker ---------- */
+.gp-res { background: #fff; border: 1px solid #EADFCB; border-radius: 18px; padding: 18px 20px; margin-top: 16px; box-shadow: 0 4px 14px rgba(27,42,74,.06); }
+.gp-res .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+.gp-res .id { font-family: monospace !important; font-size: 1.05rem; font-weight: 700; color: #1B2A4A; background: #F3EEE3; padding: 3px 10px; border-radius: 8px; }
+.gp-res .meta { color: #3B352D; font-size: .93rem; margin-top: 8px; line-height: 1.7; }
+.gp-badge { font-size: .82rem; font-weight: 600; padding: 4px 12px; border-radius: 999px; }
+.gp-badge.Pending { background: #FFF1CC; color: #7A5600; }
+.gp-badge.Approved { background: #D9F2E3; color: #0B6B3A; }
+.gp-badge.Rejected { background: #FBDDDA; color: #B3261E; }
+.gp-track { display: flex; align-items: center; margin-top: 14px; }
+.gp-track .dot { width: 26px; height: 26px; border-radius: 50%; background: #E5DCCB; color: #fff; font-size: .8rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.gp-track .ln { height: 4px; flex: 1; background: #E5DCCB; }
+.gp-track .dot.ok, .gp-track .ln.ok { background: #0B6B3A; }
+.gp-track .dot.no { background: #B3261E; }
+.gp-track .dot.wait { background: #D99A00; }
+.gp-tlabels { display: flex; justify-content: space-between; font-size: .78rem; color: #6B6257; margin-top: 4px; }
+
+/* ---------- Streamlit widgets ---------- */
+[data-testid="stForm"] { background: #fff; border: 1px solid #EADFCB; border-radius: 18px; padding: 22px 24px; box-shadow: 0 4px 14px rgba(27,42,74,.05); }
+.stTextInput input, .stTextArea textarea, .stDateInput input, [data-baseweb="select"] > div { border-radius: 10px !important; }
+.stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button, .stLinkButton > a {
+  border-radius: 12px !important; font-weight: 600 !important; padding: .55rem 1.1rem !important; border: 1px solid #D9C7A6 !important;
+}
+[data-testid="stFormSubmitButton"] > button {
+  background: linear-gradient(90deg, #0B6B3A, #128A4C) !important; color: #fff !important; border: 0 !important;
+  box-shadow: 0 8px 18px rgba(11,107,58,.28);
+}
+.stDownloadButton > button { background: #1B2A4A !important; color: #fff !important; border: 0 !important; }
+.stDownloadButton > button p, [data-testid="stFormSubmitButton"] > button p { color: #fff !important; }
+[data-testid="stExpander"] { background: #fff; border: 1px solid #EADFCB !important; border-radius: 14px !important; margin-bottom: 8px; }
+[data-testid="stExpander"] summary { font-weight: 600; }
+
+/* ---------- Sidebar ---------- */
+[data-testid="stSidebar"] { background: linear-gradient(180deg, #1B2A4A 0%, #13203A 100%); }
+[data-testid="stSidebar"] * { color: #F5EFE3 !important; }
+[data-testid="stSidebar"] input { color: #1B2A4A !important; background: #fff !important; }
+[data-testid="stSidebar"] [role="radiogroup"] label {
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; width: 100%;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) { background: #E8730C; border-color: #E8730C; }
+.gp-side { text-align: center; padding: 4px 0 14px; border-bottom: 1px solid rgba(255,255,255,.15); margin-bottom: 14px; }
+.gp-side b { display: block; font-size: 1.1rem; margin-top: 6px; }
+.gp-side small { opacity: .75; }
+.gp-help { margin-top: 18px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.07); font-size: .84rem; line-height: 1.6; }
+.gp-foot { text-align: center; color: #8A7F70; font-size: .82rem; margin-top: 40px; padding-top: 14px; border-top: 1px solid #EADFCB; }
+</style>
+""", unsafe_allow_html=True)
+
+EMBLEM_SVG = (
+    '<svg width="54" height="54" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    '<path d="M32 6 L58 22 H6 Z" fill="#E8730C"/>'
+    '<rect x="8" y="24" width="48" height="4" rx="1" fill="#1B2A4A"/>'
+    '<rect x="12" y="30" width="6" height="20" fill="#0B6B3A"/>'
+    '<rect x="23" y="30" width="6" height="20" fill="#0B6B3A"/>'
+    '<rect x="35" y="30" width="6" height="20" fill="#0B6B3A"/>'
+    '<rect x="46" y="30" width="6" height="20" fill="#0B6B3A"/>'
+    '<rect x="6" y="52" width="52" height="5" rx="1" fill="#1B2A4A"/>'
+    '<circle cx="32" cy="16" r="3" fill="#FFF8EC"/>'
+    '</svg>'
+)
+
+
+def section(title, sub=""):
+    st.markdown(
+        f'<div class="gp-sec"><div class="bar"></div><div><div class="t">{title}</div><div class="s">{sub}</div></div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def status_card_html(row):
+    status = row["status"]
+    if status == "Approved":
+        d2, l2, d3 = "ok", "ok", "ok"
+        t3 = "✓"
+    elif status == "Rejected":
+        d2, l2, d3 = "ok", "ok", "no"
+        t3 = "✕"
+    else:
+        d2, l2, d3 = "wait", "", ""
+        t3 = "3"
+    last = "निरस्त" if status == "Rejected" else "प्रमाण पत्र जारी"
+    return (
+        '<div class="gp-res">'
+        f'<div class="top"><span class="id">{row["app_id"]}</span>'
+        f'<span class="gp-badge {status}">{STATUS_HI.get(status, status)} ({status})</span></div>'
+        f'<div class="meta"><b>सेवा:</b> {row.get("service_category", row["event_type"])}<br>'
+        f'<b>आवेदक:</b> {row["applicant_name"]} &nbsp;|&nbsp; <b>विषय / नाम:</b> {row["person_name"]} '
+        f'&nbsp;|&nbsp; <b>दिनांक:</b> {row["event_date"]}</div>'
+        '<div class="gp-track">'
+        '<div class="dot ok">✓</div><div class="ln ok"></div>'
+        f'<div class="dot {d2}">2</div><div class="ln {l2 if d3 else ""}"></div>'
+        f'<div class="dot {d3}">{t3}</div></div>'
+        f'<div class="gp-tlabels"><span>आवेदन प्राप्त</span><span>सत्यापन</span><span>{last}</span></div>'
+        '</div>'
+    )
+
+
 # ==========================================
 # 4. PDF Generators (Har Seva ke Exact Format me)
 # ==========================================
-def generate_receipt_pdf(data, output_pdf_path):
-    pdf = FPDF(orientation="P", unit="mm", format="A4")
+def new_pdf(orientation="P"):
+    pdf = FPDF(orientation=orientation, unit="mm", format="A4")
     pdf.add_page()
+    pdf.set_auto_page_break(auto=False)
     pdf.set_text_shaping(True)
     pdf.add_font("Hindi", "", FONT_REG)
     pdf.add_font("Hindi", "B", FONT_BOLD)
+    return pdf
 
-    pdf.set_line_width(0.5)
-    pdf.rect(12, 12, 186, 125)
 
+def draw_frame(pdf, x, y, w, h):
+    """Tiranga patti ke saath double border."""
+    pdf.set_fill_color(232, 115, 12)
+    pdf.rect(x, y, w, 2.5, style="F")
+    pdf.set_fill_color(11, 107, 58)
+    pdf.rect(x, y + h - 2.5, w, 2.5, style="F")
+    pdf.set_draw_color(27, 42, 74)
+    pdf.set_line_width(0.7)
+    pdf.rect(x, y, w, h)
+    pdf.set_line_width(0.2)
+    pdf.rect(x + 1.6, y + 3.6, w - 3.2, h - 7.2)
+    pdf.set_draw_color(0, 0, 0)
+    pdf.set_line_width(0.3)
+
+
+def table_row(pdf, label, val, lw, vw, h=9, size=11, x=18):
+    pdf.set_x(x)
+    pdf.set_fill_color(253, 240, 222)
+    pdf.set_draw_color(150, 130, 100)
+    pdf.set_font("Hindi", "B", size)
+    pdf.cell(lw, h, f"  {label}", border=1, fill=True)
+    pdf.set_font("Hindi", "", size)
+    pdf.cell(vw, h, f"  {val}", border=1, new_x="LMARGIN", new_y="NEXT")
+    pdf.set_draw_color(0, 0, 0)
+
+
+def generate_receipt_pdf(data, output_pdf_path):
+    pdf = new_pdf()
+    draw_frame(pdf, 12, 12, 186, 128)
+
+    pdf.set_text_color(27, 42, 74)
     pdf.set_font("Hindi", "B", 16)
-    pdf.set_xy(15, 18)
+    pdf.set_xy(15, 20)
     pdf.cell(180, 8, "कार्यालय ग्राम पंचायत बीकमसरा (प.स. सरदारशहर)", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(194, 87, 10)
     pdf.set_font("Hindi", "B", 13)
+    pdf.set_x(15)
     pdf.cell(180, 7, "ऑनलाइन आवेदन पावती रसीद (Acknowledgement Slip)", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
     pdf.line(18, pdf.get_y() + 2, 192, pdf.get_y() + 2)
 
     pdf.ln(6)
@@ -92,47 +339,43 @@ def generate_receipt_pdf(data, output_pdf_path):
         ("वर्तमान स्थिति", "लंबित (Pending)"),
     ]
     for label, val in rows:
-        pdf.set_x(18)
-        pdf.set_fill_color(245, 245, 245)
-        pdf.set_font("Hindi", "B", 10)
-        pdf.cell(55, 8, f"  {label}", border=1, fill=True)
-        pdf.set_font("Hindi", "", 10)
-        pdf.cell(119, 8, f"  {val}", border=1, new_x="LMARGIN", new_y="NEXT")
+        table_row(pdf, label, val, 55, 119, h=8, size=10)
 
     pdf.ln(6)
     pdf.set_x(18)
     pdf.set_font("Hindi", "", 10)
-    pdf.multi_cell(174, 6, f"नोट: कृपया इस आवेदन संख्या को सुरक्षित रखें। स्थिति जांचने व प्रमाण पत्र डाउनलोड करने के लिए {PORTAL_URL} पर जाएं।")
+    pdf.multi_cell(174, 6, align="L", text=f"नोट: कृपया इस आवेदन संख्या को सुरक्षित रखें। स्थिति जांचने व प्रमाण पत्र डाउनलोड करने के लिए {PORTAL_URL} पर जाएं।")
     pdf.output(output_pdf_path)
     return output_pdf_path
 
 
 def generate_nac_pdf(data, output_pdf_path):
-    pdf = FPDF(orientation="P", unit="mm", format="A4")
-    pdf.add_page()
-    pdf.set_auto_page_break(auto=False)
-    pdf.set_text_shaping(True)
-    pdf.add_font("Hindi", "", FONT_REG)
-    pdf.add_font("Hindi", "B", FONT_BOLD)
+    pdf = new_pdf()
+    draw_frame(pdf, 12, 12, 186, 273)
 
-    pdf.set_line_width(0.6)
-    pdf.rect(12, 12, 186, 273)
-
+    pdf.set_text_color(27, 42, 74)
     pdf.set_font("Hindi", "B", 18)
     pdf.set_xy(15, 20)
     pdf.cell(180, 9, "कार्यालय ग्राम पंचायत बीकमसरा", align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Hindi", "B", 13)
+    pdf.set_x(15)
     pdf.cell(180, 7, "पंचायत समिति सरदारशहर, जिला चूरू (राजस्थान)", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
 
     pdf.ln(4)
     pdf.set_font("Hindi", "", 11)
+    pdf.set_x(15)
     pdf.cell(180, 6, "प्रपत्र संख्या 10 (देखिए नियम 13)", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(194, 87, 10)
     pdf.set_font("Hindi", "B", 16)
+    pdf.set_x(15)
     pdf.cell(180, 8, "अनुपलब्धता प्रमाण पत्र", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
     pdf.line(75, pdf.get_y(), 135, pdf.get_y())
 
     pdf.ln(2)
     pdf.set_font("Hindi", "", 10)
+    pdf.set_x(15)
     pdf.cell(180, 6, "(जन्म और मृत्यु पंजीयन अधिनियम, 1969 की धारा 17 के अंतर्गत जारी किया गया)", align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(6)
@@ -166,12 +409,7 @@ def generate_nac_pdf(data, output_pdf_path):
         ("घटना का स्थान", data['event_place']),
     ]
     for label, val in rows:
-        pdf.set_x(18)
-        pdf.set_fill_color(245, 245, 245)
-        pdf.set_font("Hindi", "B", 11)
-        pdf.cell(65, 9, f"  {label}", border=1, fill=True)
-        pdf.set_font("Hindi", "", 11)
-        pdf.cell(109, 9, f"  {val}", border=1, new_x="LMARGIN", new_y="NEXT")
+        table_row(pdf, label, val, 65, 109)
 
     pdf.ln(6)
     pdf.set_font("Hindi", "", 12)
@@ -207,18 +445,18 @@ def generate_nac_pdf(data, output_pdf_path):
 
 def generate_patta_pdf(data, output_pdf_path):
     det = get_details(data)
-    pdf = FPDF(orientation="P", unit="mm", format="A4")
-    pdf.add_page()
-    pdf.set_text_shaping(True)
-    pdf.add_font("Hindi", "", FONT_REG)
-    pdf.add_font("Hindi", "B", FONT_BOLD)
+    pdf = new_pdf()
+    draw_frame(pdf, 12, 12, 186, 273)
 
-    pdf.set_line_width(0.5)
-    pdf.rect(12, 12, 186, 273)
-
-    pdf.set_font("Hindi", "B", 14)
-    pdf.set_xy(15, 18)
-    pdf.cell(180, 7, "पुराने गृहों का विनियमितिकरण (पैतृक विरासत में प्राप्त मकान का पट्टा चाहने बाबत प्रार्थना पत्र)", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(27, 42, 74)
+    pdf.set_font("Hindi", "B", 15)
+    pdf.set_xy(15, 19)
+    pdf.cell(180, 8, "पुराने गृहों का विनियमितिकरण", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(194, 87, 10)
+    pdf.set_font("Hindi", "B", 11)
+    pdf.set_x(15)
+    pdf.cell(180, 7, "(पैतृक विरासत में प्राप्त मकान का पट्टा चाहने बाबत प्रार्थना पत्र)", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
     pdf.line(18, pdf.get_y() + 1, 192, pdf.get_y() + 1)
 
     pdf.ln(5)
@@ -246,12 +484,7 @@ def generate_patta_pdf(data, output_pdf_path):
         ("दक्षिण दिशा", det.get("south", "-")),
     ]
     for label, val in bounds:
-        pdf.set_x(18)
-        pdf.set_fill_color(245, 245, 245)
-        pdf.set_font("Hindi", "B", 11)
-        pdf.cell(50, 8, f"  {label}", border=1, fill=True)
-        pdf.set_font("Hindi", "", 11)
-        pdf.cell(124, 8, f"  {val}", border=1, new_x="LMARGIN", new_y="NEXT")
+        table_row(pdf, label, val, 50, 124, h=8)
 
     pdf.ln(4)
     pdf.set_x(18)
@@ -277,18 +510,14 @@ def generate_ration_noc_pdf(data, output_pdf_path):
     det = get_details(data)
     members = det.get("members", [])
 
-    pdf = FPDF(orientation="L", unit="mm", format="A4")
-    pdf.add_page()
-    pdf.set_text_shaping(True)
-    pdf.add_font("Hindi", "", FONT_REG)
-    pdf.add_font("Hindi", "B", FONT_BOLD)
+    pdf = new_pdf("L")
+    draw_frame(pdf, 10, 10, 277, 190)
 
-    pdf.set_line_width(0.6)
-    pdf.rect(10, 10, 277, 190)
-
+    pdf.set_text_color(27, 42, 74)
     pdf.set_font("Hindi", "B", 16)
-    pdf.set_xy(15, 16)
+    pdf.set_xy(15, 17)
     pdf.cell(267, 8, "कार्यालय ग्राम पंचायत बीकमसरा, पं.स. सरदारशहर, जिला - चूरू", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
 
     pdf.set_font("Hindi", "B", 11)
     pdf.set_x(16)
@@ -296,8 +525,11 @@ def generate_ration_noc_pdf(data, output_pdf_path):
     pdf.cell(135, 7, f"दिनांक: {datetime.date.today().strftime('%d-%m-%Y')}", align="R", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(2)
+    pdf.set_text_color(194, 87, 10)
     pdf.set_font("Hindi", "B", 14)
+    pdf.set_x(15)
     pdf.cell(267, 8, "राशन कार्ड यूनिट समर्पण / राशन कार्ड निरस्तीकरण प्रमाण पत्र", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
     pdf.line(80, pdf.get_y(), 217, pdf.get_y())
 
     pdf.ln(5)
@@ -316,7 +548,7 @@ def generate_ration_noc_pdf(data, output_pdf_path):
         ("यूआईडी नंबर", 40), ("विकलांग", 23)
     ]
     pdf.set_x(16)
-    pdf.set_fill_color(235, 235, 235)
+    pdf.set_fill_color(253, 240, 222)
     pdf.set_font("Hindi", "B", 9)
     for h_txt, w in headers:
         pdf.cell(w, 9, h_txt, border=1, align="C", fill=True)
@@ -354,22 +586,20 @@ def generate_ration_noc_pdf(data, output_pdf_path):
 
 def generate_vivah_noc_pdf(data, output_pdf_path):
     det = get_details(data)
-    pdf = FPDF(orientation="P", unit="mm", format="A4")
-    pdf.add_page()
-    pdf.set_text_shaping(True)
-    pdf.add_font("Hindi", "", FONT_REG)
-    pdf.add_font("Hindi", "B", FONT_BOLD)
+    pdf = new_pdf()
+    draw_frame(pdf, 12, 12, 186, 273)
 
-    pdf.set_line_width(0.6)
-    pdf.rect(12, 12, 186, 273)
-
+    pdf.set_text_color(27, 42, 74)
     pdf.set_font("Hindi", "B", 17)
     pdf.set_xy(15, 22)
     pdf.cell(180, 9, "कार्यालय ग्राम पंचायत बीकमसरा, पं.स. सरदारशहर", align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(3)
+    pdf.set_text_color(194, 87, 10)
     pdf.set_font("Hindi", "B", 16)
+    pdf.set_x(15)
     pdf.cell(180, 8, "अनापति प्रमाण-पत्र", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
     pdf.line(78, pdf.get_y(), 132, pdf.get_y())
 
     pdf.ln(8)
@@ -409,12 +639,26 @@ def generate_vivah_noc_pdf(data, output_pdf_path):
     pdf.output(output_pdf_path)
     return output_pdf_path
 
+
 # ==========================================
 # 5. Portal Interface
 # ==========================================
-st.title("🏛️ ग्राम पंचायत बीकमसरा (प.स. सरदारशहर)")
-st.subheader("ऑनलाइन नागरिक सेवा एवं आवेदन पोर्टल (NAC, पट्टा, राशन कार्ड NOC, विवाह NOC व अन्य सेवाएं)")
+st.markdown(
+    '<div class="gp-hero">'
+    f'<div class="gp-emblem">{EMBLEM_SVG}</div>'
+    '<div><h1>ग्राम पंचायत बीकमसरा</h1>'
+    '<p>पंचायत समिति सरदारशहर, जिला चूरू (राजस्थान) — ऑनलाइन नागरिक सेवा एवं आवेदन पोर्टल</p>'
+    '<div class="gp-chips"><span class="gp-chip">जन्म / मृत्यु NAC</span><span class="gp-chip">पट्टा आवेदन</span>'
+    '<span class="gp-chip">राशन कार्ड NOC</span><span class="gp-chip">विवाह NOC</span>'
+    '<span class="gp-chip">अन्य आवेदन / शिकायत</span></div></div>'
+    '</div>',
+    unsafe_allow_html=True,
+)
 
+st.sidebar.markdown(
+    f'<div class="gp-side">{EMBLEM_SVG}<b>ग्राम पंचायत बीकमसरा</b><small>ऑनलाइन सेवा पोर्टल</small></div>',
+    unsafe_allow_html=True,
+)
 menu = st.sidebar.radio("मेनू चुनें:", [
     "📝 नया आवेदन करें (Citizen)",
     "📥 स्थिति जांचें / डाउनलोड करें",
@@ -423,7 +667,27 @@ menu = st.sidebar.radio("मेनू चुनें:", [
 
 # --- Tab 1: Naya Aawedan ---
 if menu == "📝 नया आवेदन करें (Citizen)":
-    service_category = st.selectbox("सेवा / आवेदन का प्रकार चुनें *", SERVICES)
+    st.markdown(
+        '<div class="gp-steps">'
+        '<div class="gp-step"><i>1</i><div><b>सेवा चुनें</b><br>और फॉर्म भरें</div></div>'
+        '<div class="gp-step"><i>2</i><div><b>दस्तावेज़ अपलोड करें</b><br>PDF / JPG / PNG</div></div>'
+        '<div class="gp-step"><i>3</i><div><b>पावती रसीद लें</b><br>आवेदन संख्या सुरक्षित रखें</div></div>'
+        '<div class="gp-step"><i>4</i><div><b>प्रमाण पत्र डाउनलोड करें</b><br>स्वीकृति के बाद इसी पोर्टल से</div></div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+    section("उपलब्ध सेवाएं", "नीचे सूची से अपनी सेवा चुनें")
+    current_service = st.session_state.get("service_select", SERVICES[0])
+    cards = "".join(
+        f'<div class="gp-card{" on" if SERVICES[i] == current_service else ""}">'
+        f'<div class="ic">{ic}</div><b>{name}</b><small>{desc}</small></div>'
+        for i, (ic, name, desc) in enumerate(SERVICE_CARDS)
+    )
+    st.markdown(f'<div class="gp-grid">{cards}</div>', unsafe_allow_html=True)
+    st.write("")
+
+    service_category = st.selectbox("सेवा / आवेदन का प्रकार चुनें *", SERVICES, key="service_select")
 
     is_nac = "NAC" in service_category
     is_patta = "पट्टा आवेदन" in service_category
@@ -434,17 +698,27 @@ if menu == "📝 नया आवेदन करें (Citizen)":
     if is_patta:
         with st.expander("📋 पट्टा आवेदन के साथ लगने वाली 13-बिंदु चेकलिस्ट (देखें)"):
             st.markdown("""
-            1. प्रार्थी का प्रार्थना पत्र  2. स्वयं का ID प्रूफ (आधार/वोटर ID आदि)  3. परिवार राशन कार्ड की प्रति
-            4. पासपोर्ट साइज 4 रंगीन फोटो  5. पुराने नल या बिजली बिल की प्रति  6. मकान के 3 जियो-टैग फोटो (4"x6")
-            7. माता-पिता/भाइयों/पड़ोसियों का अनापत्ति प्रमाण पत्र व ID  8. पैतृक होने पर मृत्यु प्रमाण पत्र व सजरा
-            9. मकान का ब्लूप्रिंट नक्शा  10. 65+ वर्ष के दो व्यक्तियों के बयान फॉर्म  11. तीन पंचों का निरीक्षण प्रपत्र
-            12. स्वघोषणा शपथ पत्र (नोटेरी सहित)  13. आपत्ति चस्पा प्रपत्र। *(इन सभी की एक संयुक्त PDF अपलोड करें)*
+1. प्रार्थी का प्रार्थना पत्र
+2. स्वयं का ID प्रूफ (आधार/वोटर ID आदि)
+3. परिवार राशन कार्ड की प्रति
+4. पासपोर्ट साइज 4 रंगीन फोटो
+5. पुराने नल या बिजली बिल की प्रति
+6. मकान के 3 जियो-टैग फोटो (4"x6")
+7. माता-पिता/भाइयों/पड़ोसियों का अनापत्ति प्रमाण पत्र व ID
+8. पैतृक होने पर मृत्यु प्रमाण पत्र व सजरा
+9. मकान का ब्लूप्रिंट नक्शा
+10. 65+ वर्ष के दो व्यक्तियों के बयान फॉर्म
+11. तीन पंचों का निरीक्षण प्रपत्र
+12. स्वघोषणा शपथ पत्र (नोटेरी सहित)
+13. आपत्ति चस्पा प्रपत्र
+
+*(इन सभी की एक संयुक्त PDF अपलोड करें)*
             """)
 
     # Ration Card members dynamic editor (form se bahar)
     ration_members = []
     if is_ration:
-        st.markdown("#### विलोपित किए जाने वाले सदस्यों की तालिका (यहाँ से एक या अधिक नाम जोड़ें)")
+        section("विलोपित किए जाने वाले सदस्य", "यहाँ से एक या अधिक नाम जोड़ें")
         default_df = pd.DataFrame([{
             "name": "", "father": "", "mother": "", "husband": "",
             "age": "", "gender": "पुरुष", "relation": "", "uid": "", "disabled": "नहीं"
@@ -468,10 +742,12 @@ if menu == "📝 नया आवेदन करें (Citizen)":
         )
         ration_members = [r for r in edited_df.to_dict("records") if str(r.get("name", "")).strip()]
 
+    section("आवेदन फॉर्म", "* वाले खाने भरना अनिवार्य है")
     with st.form("gp_service_form", clear_on_submit=True):
         details_dict = {}
-        col1, col2 = st.columns(2)
+        col1, col2 = st.columns(2, gap="large")
         with col1:
+            st.markdown("##### 👤 आवेदक की जानकारी")
             applicant_name = st.text_input("आवेदक / प्रार्थी का पूरा नाम *")
             applicant_relation = st.selectbox("संबंध *", ["पुत्र श्री", "पुत्री श्री", "पत्नी श्री"])
             applicant_father_husband = st.text_input("आवेदक के पिता / पति का नाम *")
@@ -480,6 +756,7 @@ if menu == "📝 नया आवेदन करें (Citizen)":
             mobile = st.text_input("मोबाइल नंबर (WhatsApp सहित) *")
 
         with col2:
+            st.markdown("##### 📄 सेवा से जुड़ी जानकारी")
             if is_nac:
                 event_type = "जन्म (Birth)" if "Birth" in service_category else "मृत्यु (Death)"
                 st.text_input("प्रमाण पत्र का प्रकार", value=event_type, disabled=True)
@@ -487,7 +764,7 @@ if menu == "📝 नया आवेदन करें (Citizen)":
                 person_gender = st.selectbox("लिंग *", ["पुरुष / लड़का", "महिला / लड़की", "अन्य"])
                 person_father_husband = st.text_input("पिता / पति का नाम *")
                 person_mother = st.text_input("माता का नाम *")
-                person_caste = st.text_input("जाति *")
+                person_caste = st.text_input("जाति *", key="person_caste")
                 event_date = st.date_input("जन्म या मृत्यु की दिनांक *", min_value=datetime.date(1940, 1, 1), max_value=datetime.date.today())
                 event_place = st.text_input("जन्म / मृत्यु का स्थान *", value="ग्राम बीकमसरा")
 
@@ -539,7 +816,7 @@ if menu == "📝 नया आवेदन करें (Citizen)":
 
         # Patta chatur-sima extra row
         if is_patta:
-            st.markdown("**मकान की चतुर्सीमा (4 दिशाएँ):**")
+            st.markdown("##### 🧭 मकान की चतुर्सीमा (4 दिशाएँ)")
             b1, b2, b3, b4 = st.columns(4)
             details_dict["east"] = b1.text_input("पूर्व दिशा *")
             details_dict["west"] = b2.text_input("पश्चिम दिशा *")
@@ -547,8 +824,9 @@ if menu == "📝 नया आवेदन करें (Citizen)":
             details_dict["south"] = b4.text_input("दक्षिण दिशा *")
 
         st.markdown("---")
+        st.markdown("##### 📎 दस्तावेज़")
         uploaded_file = st.file_uploader("संलग्न दस्तावेज़ / फोटो अपलोड करें (PDF, JPG, PNG) *", type=["pdf", "jpg", "jpeg", "png"])
-        submitted = st.form_submit_button("✅ आवेदन सबमिट करें")
+        submitted = st.form_submit_button("✅ आवेदन सबमिट करें", use_container_width=True)
 
         if submitted:
             if not (applicant_name and mobile and uploaded_file):
@@ -602,6 +880,7 @@ if menu == "📝 नया आवेदन करें (Citizen)":
 
     # st.download_button form ke bahar rakha gaya hai
     if st.session_state.get("last_receipt_bytes"):
+        st.balloons()
         st.success(f"🎉 आपका आवेदन सफलतापूर्वक दर्ज हो गया है! आपकी आवेदन संख्या: **{st.session_state['last_app_id']}**")
         st.download_button(
             label="🧾 पावती रसीद (Acknowledgement PDF) डाउनलोड करें",
@@ -612,10 +891,14 @@ if menu == "📝 नया आवेदन करें (Citizen)":
 
 # --- Tab 2: Status & Download (ID ya Mobile se) ---
 elif menu == "📥 स्थिति जांचें / डाउनलोड करें":
-    st.markdown("### आवेदन की स्थिति जांचें व प्रमाण पत्र डाउनलोड करें")
-    search_val = st.text_input("अपनी आवेदन संख्या (जैसे NAC-2026-XXXXXX) या 10 अंकों का मोबाइल नंबर दर्ज करें:").strip()
+    section("आवेदन की स्थिति जांचें", "प्रमाण पत्र स्वीकृत होने पर यहीं से डाउनलोड करें")
+    s_col1, s_col2 = st.columns([4, 1], vertical_alignment="bottom")
+    with s_col1:
+        search_val = st.text_input("अपनी आवेदन संख्या (जैसे NAC-2026-XXXXXX) या 10 अंकों का मोबाइल नंबर दर्ज करें:").strip()
+    with s_col2:
+        do_search = st.button("🔍 स्थिति जांचें", use_container_width=True)
 
-    if st.button("🔍 स्थिति जांचें"):
+    if do_search:
         if search_val:
             if search_val.isdigit() and len(search_val) >= 10:
                 res = supabase.table("applications").select("*").eq("mobile", search_val).order("created_at", desc=True).execute()
@@ -624,9 +907,7 @@ elif menu == "📥 स्थिति जांचें / डाउनलोड
 
             if res.data:
                 for row in res.data:
-                    st.markdown("---")
-                    st.write(f"**आवेदन ID:** `{row['app_id']}` | **सेवा:** {row.get('service_category', row['event_type'])}")
-                    st.write(f"**आवेदक:** {row['applicant_name']} | **विषय/नाम:** {row['person_name']} | **दिनांक:** {row['event_date']}")
+                    st.markdown(status_card_html(row), unsafe_allow_html=True)
                     if row['status'] == "Approved" and row.get('signed_pdf_url'):
                         st.success("✅ आपका आवेदन स्वीकृत कर डिजिटल हस्ताक्षरित प्रमाण पत्र / आदेश जारी कर दिया गया है।")
                         st.link_button("📄 प्रमाण पत्र / जवाब PDF खोलें व डाउनलोड करें", row['signed_pdf_url'])
@@ -649,6 +930,20 @@ elif menu == "🔐 ग्राम विकास अधिकारी / Admin
         if not all_apps:
             st.info("अभी तक कोई आवेदन प्राप्त नहीं हुआ है।")
         else:
+            section("आवेदन रजिस्टर", "सभी प्राप्त आवेदनों का सारांश")
+            n_p = sum(1 for a in all_apps if a["status"] == "Pending")
+            n_a = sum(1 for a in all_apps if a["status"] == "Approved")
+            n_r = sum(1 for a in all_apps if a["status"] == "Rejected")
+            st.markdown(
+                '<div class="gp-stats">'
+                f'<div class="gp-stat"><div class="n">{len(all_apps)}</div><div class="l">कुल आवेदन</div></div>'
+                f'<div class="gp-stat p"><div class="n">{n_p}</div><div class="l">लंबित (Pending)</div></div>'
+                f'<div class="gp-stat a"><div class="n">{n_a}</div><div class="l">स्वीकृत (Approved)</div></div>'
+                f'<div class="gp-stat r"><div class="n">{n_r}</div><div class="l">निरस्त (Rejected)</div></div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+
             df = pd.DataFrame(all_apps)
             csv_data = df.to_csv(index=False).encode("utf-8-sig")
             st.download_button(
@@ -681,10 +976,11 @@ elif menu == "🔐 ग्राम विकास अधिकारी / Admin
 
             st.caption(f"कुल मिलान: {len(filtered)} आवेदन")
 
+            status_icon = {"Pending": "🟡", "Approved": "🟢", "Rejected": "🔴"}
             for app in filtered:
                 cat = app.get("service_category", app["event_type"])
-                with st.expander(f"📌 {app['app_id']} | {cat} | {app['applicant_name']} [{app['status']}]"):
-                    col_a, col_b = st.columns(2)
+                with st.expander(f"{status_icon.get(app['status'], '📌')} {app['app_id']} | {cat} | {app['applicant_name']} [{app['status']}]"):
+                    col_a, col_b = st.columns(2, gap="large")
                     with col_a:
                         st.write(f"**आवेदक:** {app['applicant_name']} ({app['applicant_relation']} {app['applicant_father_husband']})")
                         st.write(f"**पता व मोबाइल:** {app['applicant_address']} | {app['mobile']}")
@@ -722,7 +1018,7 @@ elif menu == "🔐 ग्राम विकास अधिकारी / Admin
                             with open(pdf_path, "rb") as pdf_f:
                                 st.download_button(
                                     label=pdf_label,
-                                    data=pdf_f,
+                                    data=pdf_f.read(),
                                     file_name=f"{app['app_id']}.pdf",
                                     mime="application/pdf",
                                     key=f"gen_{app['app_id']}"
@@ -768,3 +1064,10 @@ elif menu == "🔐 ग्राम विकास अधिकारी / Admin
                                 st.rerun()
     elif password != "":
         st.error("❌ गलत पासवर्ड!")
+    else:
+        st.info("🔐 बाईं ओर साइडबार में पासवर्ड दर्ज करें।")
+
+st.markdown(
+    f'<div class="gp-foot">© {datetime.date.today().year} कार्यालय ग्राम पंचायत बीकमसरा, पंचायत समिति सरदारशहर, जिला चूरू (राजस्थान)</div>',
+    unsafe_allow_html=True,
+)
